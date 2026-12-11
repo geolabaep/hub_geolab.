@@ -1,0 +1,77 @@
+/* GEOLab: adaptación móvil, sin dependencias adicionales. */
+.top .bar,.top nav,.split>*,.project-section>*,.project-grid>*,.team-grid>*,.docs>*{min-width:0}
+img,video,iframe{max-width:100%}
+.project,.person,.doc,.project-info,.feature,.admin-wrap,.ge-editor-dialog{overflow-wrap:anywhere}
+@media(max-width:1100px){
+ .top .bar{gap:12px;padding:10px 18px;flex-wrap:wrap}
+ #menu{display:block;min-height:44px;flex:none}
+ .top nav{display:none;position:absolute;top:100%;left:0;right:0;padding:12px 18px 18px;gap:4px;background:var(--navy);flex-direction:column;align-items:stretch;max-height:calc(100vh - 85px);max-height:calc(100dvh - 85px);overflow-y:auto;overscroll-behavior:contain}
+ .top nav.open{display:flex}
+ .top nav>a{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:6px}
+ .top nav .access-link{align-self:stretch;min-height:44px;display:flex;align-items:center}
+ .top nav .ge-editor-wrap{display:flex;flex-direction:column;align-items:stretch;width:100%}
+ .top nav .ge-editor-wrap[hidden],.top nav .ge-editor-menu[hidden]{display:none!important}
+ .top nav .ge-editor-menu{position:static;width:100%;min-width:0;box-shadow:none;margin-top:6px}
+ .top nav .ge-editor-menu a,.top nav .ge-editor-menu button{min-height:44px}
+ .section{padding:48px 24px}
+ .project-grid,.team-grid,.docs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .split,.project-section{gap:24px}
+}
+@media(max-width:650px){
+ html{scroll-padding-top:82px}
+ body{font-size:16px;line-height:1.6}
+ .top .bar{padding:8px 12px;gap:8px;flex-wrap:nowrap}
+ .brand{min-width:0;flex:1;gap:8px}
+ .brand img{width:clamp(54px,19vw,88px);height:40px;object-fit:contain}
+ #menu{padding:8px 10px;font-size:14px;white-space:nowrap}
+ .section{padding:34px 16px}
+ .hero{min-height:0;min-height:min(540px,76vh);min-height:min(540px,76svh)}
+ .hero-inner{padding:54px 18px 72px}
+ .hero h1{font-size:clamp(40px,10vw,64px);line-height:1.05;letter-spacing:-.055em;margin:14px 0 20px}
+ .hero .lead{font-size:18px}
+ .hero-note{bottom:16px;right:16px;left:16px;text-align:right;font-size:9px;letter-spacing:.1em}
+ .eyebrow{font-size:11px;letter-spacing:.1em}
+ h2{font-size:clamp(27px,7vw,36px);margin-bottom:16px}
+ .split,.project-section,.project-grid,.team-grid,.docs{grid-template-columns:minmax(0,1fr);gap:16px}
+ .project-section{padding:16px;margin:18px 0}
+ .project-section h2{font-size:25px}
+ .feature{padding:16px;margin-top:28px}
+ .feature>img,.main-image img{width:100%;height:auto;display:block}
+ .filters{display:grid;gap:10px;margin:18px 0}
+ .filters input{width:100%;min-width:0;font-size:16px;min-height:44px}
+ #filters{display:flex;flex-wrap:wrap;gap:6px}
+ #filters button{margin:0;padding:8px 11px;min-height:44px;font-size:13px}
+ .content{padding:16px}
+ .content h3{font-size:19px}
+ .project>img{aspect-ratio:16/9}
+ .btn,.actions .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:normal}
+ .content>.btn,.actions>.btn{width:100%}
+ .actions{gap:8px}
+ .person{padding:20px;text-align:center}
+ .person>img{width:100px;height:100px}
+ .person .role{min-height:0}
+ .person summary,.project-details summary{padding:10px 0;min-height:44px}
+ .doc{padding:16px;display:flex;flex-direction:column;align-items:flex-start}
+ .doc img{height:190px}
+ .doc .btn{margin-top:auto;width:100%}
+ .wrap,.scroller,.route,.people,.timeline-line,.timeline-item{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ .scroller{overflow-x:auto;overscroll-behavior-inline:contain}
+ .summary-line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .summary-chip{min-width:0;padding:9px 6px;font-size:12px;text-align:center}
+ .summary-chip .num{font-size:22px}
+ .summary-divider{display:none}
+ .wrap h1{font-size:26px;line-height:1.2}
+ footer .section{padding:32px 16px}
+ footer .social-links{display:flex!important;flex-wrap:wrap;gap:8px!important;justify-content:center}
+ footer .social-link{min-width:76px!important;max-width:100%;min-height:44px}
+ .admin-wrap{margin:12px auto;padding:12px}
+ .admin-wrap section{padding:14px;margin:12px 0}
+ .admin-wrap input,.admin-wrap textarea,.admin-wrap select,.ge-editor-dialog input,.ge-editor-dialog textarea,.ge-editor-dialog select{font-size:16px!important;min-width:0}
+ .admin-wrap button,.ge-card-add,.ge-card-tools button,.ge-editor-actions button{min-height:44px}
+ .ge-editor-dialog{width:calc(100% - 24px)!important;max-height:85vh;max-height:85dvh;padding:16px!important;margin:auto;overflow:auto}
+ .ge-editor-actions{flex-wrap:wrap}
+ .ge-editor-actions button{flex:1 1 120px}
+ .ge-editor-pencil{min-width:44px;min-height:44px}
+}
+@media(max-width:360px){.section{padding-left:12px;padding-right:12px}.hero-inner{padding-left:14px;padding-right:14px}.summary-line{grid-template-columns:minmax(0,1fr)}.hero h1{font-size:38px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
