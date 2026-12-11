@@ -75,3 +75,25 @@ img,video,iframe{max-width:100%}
 }
 @media(max-width:360px){.section{padding-left:12px;padding-right:12px}.hero-inner{padding-left:14px;padding-right:14px}.summary-line{grid-template-columns:minmax(0,1fr)}.hero h1{font-size:38px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Corrección: los tamaños institucionales de style.css tienen mayor especificidad. */
+@media (max-width:1100px){
+ .top,main,footer{width:100%;max-width:100%;min-width:0}
+ .top .bar{display:flex;flex-wrap:nowrap;width:100%;max-width:100%;align-items:center;justify-content:space-between}
+ .top .bar .brand{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:center;flex:1 1 0;min-width:0;max-width:420px;gap:8px}
+ .top .bar .brand img:first-child,.top .bar .brand img:nth-child(2){display:block;width:100%;max-width:100%;min-width:0;height:54px;object-fit:contain;margin:0}
+ .top .bar #menu{flex:0 0 auto;min-width:0;margin:0;position:relative;white-space:nowrap}
+ .top nav{box-sizing:border-box;width:100%;max-width:100%;align-items:stretch;flex-wrap:nowrap}
+ .top nav.open{display:flex}
+}
+@media (max-width:650px){
+ html,body{width:100%;max-width:100%;margin:0;overflow-x:clip}
+ .top .bar{padding:8px 12px;gap:8px}
+ .top .bar .brand img:first-child,.top .bar .brand img:nth-child(2){height:42px}
+ .top .bar #menu{padding:8px;font-size:13px;min-height:44px}
+ .section,.hero,.hero-inner,.feature,.project-section,.project-grid,.team-grid,.docs{min-width:0;max-width:100%}
+ .project>img,.feature>img,.main-image img,.project-section img,.doc img{display:block;max-width:100%;visibility:visible;opacity:1}
+ .project>img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+ .feature>img,.main-image img{width:100%;height:auto;object-fit:contain}
+ #inicio.hero>video.hero-video{width:100%;height:100%;object-fit:cover;object-position:center;max-width:none}
+}
