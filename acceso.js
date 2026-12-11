@@ -54,15 +54,22 @@ if(!$('#loginForm')){
  for(const a of links){a.addEventListener('click',async e=>{
   e.preventDefault();if(a.dataset.busy)return;a.dataset.busy='1';
   const slug=a.dataset.project;
+  let tab=null, opened=false;
   try{
    if(!projectIds.includes(slug))throw Error('Proyecto no reconocido.');
+   // Abrir durante el clic para evitar el bloqueo de ventanas tras la consulta asíncrona.
+   if(canAccess(slug,currentRole)){
+    tab=window.open('about:blank','_blank');
+    if(tab)tab.opener=null;
+   }
    const r=await authorizedRole();
    if(!r){location.assign('admin.html?proyecto='+encodeURIComponent(slug));return;}
    if(!canAccess(slug,r)){alert('Este proyecto es exclusivo para administradores.');return;}
    const url=await projectUrl(slug);
    if(!url){alert('El enlace de este proyecto aún no está configurado.');return;}
-   location.assign(url);
-  }catch(err){alert('No se pudo acceder al proyecto: '+err.message)}finally{delete a.dataset.busy;}
+   if(!tab || tab.closed){alert('No se pudo abrir la nueva pestaña. Permití las ventanas emergentes para este sitio e intentá nuevamente.');return;}
+   tab.location.replace(url);opened=true;
+  }catch(err){alert('No se pudo acceder al proyecto: '+err.message)}finally{if(tab&&!opened&&!tab.closed)tab.close();delete a.dataset.busy;}
  });}
  db.auth.onAuthStateChange(()=>{setTimeout(updatePortal,0)});
  window.addEventListener('pageshow',updatePortal);
