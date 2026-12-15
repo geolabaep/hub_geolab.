@@ -19,3 +19,27 @@
     width:160px;
     height:75px;
 }
+/* Separación de datos de pasantes */
+.people li .name,
+.people li .inst,
+.people li .role {
+    display: block;
+}
+
+.people li .name {
+    margin-bottom: 4px;
+}
+
+.people li .inst {
+    margin-bottom: 3px;
+    font-weight: 600;
+}
+
+.people li .role {
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.people li {
+    margin-bottom: 12px;
+}
