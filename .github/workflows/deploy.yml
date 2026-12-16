@@ -1,0 +1,115 @@
+
+name: Publicacion automatica GEOLab
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Obtener archivos
+        uses: actions/checkout@v4
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Preparar sitio
+        run: |
+          mkdir -p _site
+          rsync -a --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='_site/' ./ _site/
+
+      - name: Versionado automatico CSS y JS
+        run: |
+          python3 <<'PY'
+          import re
+          import hashlib
+          from pathlib import Path
+          from urllib.parse import urlsplit
+
+          root = Path("_site").resolve()
+
+          for html in root.rglob("*.html"):
+              content = html.read_text(encoding="utf-8")
+
+              def versionar(match):
+                  prefix, quote, url = match.groups()
+                  parsed = urlsplit(url)
+
+                  if parsed.scheme or parsed.netloc:
+                      return match.group(0)
+
+                  if parsed.path.startswith("/"):
+                      return match.group(0)
+
+                  if not parsed.path.lower().endswith((".css", ".js")):
+                      return match.group(0)
+
+                  archivo = (html.parent / parsed.path).resolve()
+
+                  if not archivo.is_relative_to(root):
+                      return match.group(0)
+
+                  if not archivo.is_file():
+                      return match.group(0)
+
+                  version = hashlib.sha256(
+                      archivo.read_bytes()
+                  ).hexdigest()[:12]
+
+                  parametros = [
+                      p for p in parsed.query.split("&")
+                      if p and not p.startswith("v=")
+                  ]
+                  parametros.append("v=" + version)
+
+                  nueva_url = parsed.path + "?" + "&".join(parametros)
+
+                  if parsed.fragment:
+                      nueva_url += "#" + parsed.fragment
+
+                  return prefix + quote + nueva_url + quote
+
+              content = re.sub(
+                  r'\b(src\s*=\s*|href\s*=\s*)(["\'])([^"\']+)\2',
+                  versionar,
+                  content,
+                  flags=re.IGNORECASE
+              )
+
+              html.write_text(content, encoding="utf-8")
+
+          print("Versionado automatico completado.")
+          PY
+
+      - name: Preparar publicacion
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Publicar GEOLab
+        id: deployment
+        uses: actions/deploy-pages@v4
