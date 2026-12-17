@@ -1,0 +1,75 @@
+/* Ajuste de cabecera + estadísticas. Cargar después de responsive.css. */
+.top #nav .ge-editor-wrap[hidden],
+.top #nav .ge-editor-menu[hidden],
+.top #nav .ge-editor-menu [hidden] { display:none !important; }
+@media (min-width:1201px) {
+  .top .bar {
+    max-width: 1600px;
+    gap: clamp(12px,1.5vw,24px);
+    padding: 13px 24px;
+    flex-wrap: nowrap;
+  }
+  .top .bar .brand { flex: 0 0 auto; gap: clamp(14px,2vw,30px); }
+  .top .bar .brand img {
+    width: clamp(100px,10vw,165px);
+    height: 64px;
+    object-fit: contain;
+  }
+  .top #nav {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    justify-content: flex-end;
+    gap: clamp(9px,1.1vw,18px);
+    min-width: 0;
+  }
+  .top #nav > a { white-space: nowrap; flex: 0 0 auto; font-size: clamp(12px,1vw,14px); }
+  .top #nav .access-link {
+    align-self: center;
+    margin-left: 8px;
+    padding: 9px 13px;
+    white-space: nowrap;
+  }
+  .top #nav .ge-editor-wrap { flex: 0 0 auto; width: auto; position:relative; }
+  .top #nav .ge-editor-menu { right:0; left:auto; }
+  #menu { display:none; }
+}
+/* Asegurar que las pantallas intermedias no rompan la fila. */
+@media (min-width:1101px) and (max-width:1200px) {
+  .top .bar { gap:12px; padding:10px 18px; flex-wrap:nowrap; }
+  .top .bar .brand { flex:1; min-width:0; }
+  .top .bar #menu { display:block; flex:none; min-height:44px; }
+  .top #nav { display:none; position:absolute; top:100%; right:16px; left:auto;
+    width:min(280px,calc(100vw - 32px)); padding:12px; flex-direction:column;
+    align-items:stretch !important; gap:4px; background:var(--navy,#071727);
+    border-radius:0 0 10px 10px; max-height:75vh; overflow-y:auto; }
+  .top #nav.open { display:flex; }
+  .top #nav > a { padding:10px; }
+  .top #nav .ge-editor-wrap { width:100%; }
+  .top #nav .ge-editor-menu { position:static; width:100%; min-width:0; }
+}
+.ge-visits-dialog { width:min(760px,calc(100% - 28px)); max-height:88vh; max-height:88dvh;
+  overflow:auto; padding:24px; border:1px solid #dce5e9; border-radius:16px;
+  box-shadow:0 24px 80px #07172755; color:#122b40; background:white; }
+.ge-visits-dialog::backdrop { background:#071727a8; }
+.ge-visits-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+.ge-visits-header h2 { margin:0; font-size:clamp(23px,4vw,32px); letter-spacing:-.035em; }
+.ge-visits-dialog .ge-visits-close { font-size:25px; line-height:1; min-width:44px; min-height:44px; padding:5px; }
+.ge-visits-status:empty { display:none; }
+.ge-visits-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.ge-visits-card { padding:17px; border:1px solid #d9e7eb; border-radius:10px; background:#f3f8fa; }
+.ge-visits-card span { display:block; color:#53677a; font-size:13px; }
+.ge-visits-card strong { display:block; font-size:clamp(25px,5vw,36px); line-height:1.35; color:#007b91; overflow-wrap:anywhere; }
+.ge-visits-chart { margin:24px 0 16px; }
+.ge-visits-chart h3 { margin:0 0 12px; font-size:17px; }
+.ge-visits-bar-row { display:grid; grid-template-columns:49px minmax(0,1fr) 52px; gap:10px; align-items:center; margin:9px 0; font-size:13px; }
+.ge-visits-bar-row strong { text-align:right; }
+.ge-visits-track { background:#e7eef1; border-radius:5px; height:15px; overflow:hidden; }
+.ge-visits-fill { background:#007b91; height:100%; border-radius:5px; }
+.ge-visits-note { font-size:12px; color:#53677a; }
+.ge-visits-dialog .ge-visits-refresh { min-height:44px; }
+@media(max-width:480px) {
+  .ge-visits-dialog { padding:16px; }
+  .ge-visits-card { padding:12px; }
+}

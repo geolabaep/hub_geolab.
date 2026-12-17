@@ -28,13 +28,15 @@ if(!$('#loginForm')){
  const adminLink=document.createElement('a');
  adminLink.href='admin.html';
  adminLink.textContent='⋮';
- adminLink.title='Panel de administración';
- adminLink.setAttribute('aria-label','Panel de administración');
+ adminLink.title='Opciones de usuario';
+ adminLink.setAttribute('aria-label','Opciones de usuario');
  adminLink.style.cssText='display:none;align-items:center;justify-content:center;font-size:26px;line-height:1;padding:6px 12px;border:1px solid #80ddea;border-radius:6px;color:#80ddea;text-decoration:none;';
  const memberLink=document.createElement('a');
  memberLink.href='admin.html';memberLink.textContent='Proyectos internos';memberLink.style.display='none';
  if(nav){nav.after(adminLink,memberLink);nav.parentElement.style.alignItems='center';}
- const editor=window.createGeolabEditor({db,authorizedRole,run,adminLink});
+ const analytics=window.createGeolabAnalytics?.({db,authorizedRole,run});
+ if(analytics)analytics.record();
+ const editor=window.createGeolabEditor({db,authorizedRole,run,adminLink,memberLink,analytics});
  let currentRole=null;
  if(nav)nav.addEventListener('click',async e=>{
   if(!currentRole)return;
@@ -46,9 +48,9 @@ if(!$('#loginForm')){
   try{r=await authorizedRole()}catch(e){console.warn('No se pudo comprobar la sesión',e)}
   currentRole=r;
   if(nav)nav.textContent=r?'Cerrar sesión':'Ingresar';
-  adminLink.style.display=r==='admin'?'inline-flex':'none';
+  adminLink.style.display=r?'inline-flex':'none';
  editor.setRole(r);
-  memberLink.style.display=r==='member'?'inline-flex':'none';
+  memberLink.style.display=r==='member'?'block':'none';
   for(const a of links)a.textContent=canAccess(a.dataset.project,r)?'🔒 Acceder al proyecto ↗':'🔒 Iniciar sesión para acceder';
  }
  for(const a of links){a.addEventListener('click',async e=>{
