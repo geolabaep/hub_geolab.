@@ -1,1 +1,111 @@
 .top nav .access-link{background:#80ddea;color:#071727;padding:6px 14px;border-radius:6px;font-weight:700}.admin-wrap{max-width:1000px;margin:35px auto;padding:20px}.admin-wrap section{border:1px solid #dce5e9;border-radius:12px;padding:24px;margin:20px 0;background:white}.admin-wrap label{display:block;margin:12px 0}.admin-wrap input,.admin-wrap textarea,.admin-wrap select{display:block;width:100%;padding:10px;border:1px solid #b8cbd4;border-radius:6px;font:inherit}.admin-wrap textarea{min-height:100px}.admin-wrap article{border-top:1px solid #dce5e9;padding:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}.admin-wrap [hidden]{display:none!important}.admin-wrap button{margin:5px}.admin-wrap #message{white-space:pre-wrap;color:#007b91}.admin-wrap form{max-width:650px}
+/* GEOLab - Adaptación móvil del acceso institucional */
+
+@media (max-width: 760px) {
+
+    /* Encabezado administrativo */
+    body:has(.admin-wrap) .top .bar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        width: 100%;
+    }
+
+    /* Contenedor de logotipos */
+    body:has(.admin-wrap) .top .brand {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    /* Tamaño adaptable de ambos logotipos */
+    body:has(.admin-wrap) .top .brand img {
+        width: 100%;
+        max-width: 125px;
+        height: 52px;
+        min-width: 0;
+        object-fit: contain;
+    }
+
+    /* Botón volver al sitio */
+    body:has(.admin-wrap) .top .bar > .btn {
+        white-space: nowrap;
+        padding: 10px;
+        font-size: 12px;
+        text-align: center;
+        min-height: 42px;
+    }
+
+    /* Contenedor administrativo */
+    .admin-wrap {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        margin: 12px auto;
+        padding: 16px;
+        box-sizing: border-box;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-wrap h1 {
+        font-size: 28px;
+        line-height: 1.2;
+    }
+
+    .admin-wrap h2 {
+        font-size: 23px;
+        line-height: 1.25;
+    }
+
+    .admin-wrap section {
+        width: 100%;
+        min-width: 0;
+        padding: 16px;
+        margin: 14px 0;
+    }
+
+    /* Formularios adaptables */
+    .admin-wrap form,
+    .admin-wrap input,
+    .admin-wrap select,
+    .admin-wrap textarea {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .admin-wrap input,
+    .admin-wrap select,
+    .admin-wrap textarea {
+        font-size: 16px;
+        padding: 12px;
+    }
+
+    .admin-wrap button {
+        min-height: 44px;
+        max-width: 100%;
+        white-space: normal;
+    }
+
+    #loginForm button {
+        width: 100%;
+        margin: 12px 0 0;
+    }
+
+    #identity {
+        font-size: 14px;
+        overflow-wrap: anywhere;
+    }
+
+    #restrictedList,
+    #draftList,
+    #roleList {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+}
