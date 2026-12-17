@@ -4,8 +4,8 @@ const fields={'hero_lead':['.hero .lead','Subtítulo de portada'],'about_title':
 if(!cfg||cfg.key.startsWith('TU_')||!window.supabase){msg('Falta configurar Supabase o no se pudo cargar la conexión.');return;}
 const db=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true}});const run=async q=>{const {data,error}=await q;if(error)throw Error(error.message);return data};const safe=fn=>async e=>{try{await fn(e)}catch(err){msg(err.message)}};
 // Portal público: comprobar permisos y abrir el destino, sin pasar por el panel.
-const projectIds = ['hidraulica','alertas-desastres','incendios-seguimiento','parcelas-semilleras','casetas-vegetales','municipalidad-asuncion'];
-const adminOnly = new Set(['parcelas-semilleras','casetas-vegetales','municipalidad-asuncion']);
+const projectIds = ['hidraulica','alertas-desastres','incendios-seguimiento','parcelas-semilleras','casetas-vegetales','municipalidad-asuncion','observatorio-inundaciones'];
+const adminOnly = new Set(['parcelas-semilleras','casetas-vegetales','municipalidad-asuncion','observatorio-inundaciones']);
 const canAccess = (slug,r) => r==='admin' || (r==='member' && !adminOnly.has(slug));
 async function authorizedRole(){
  const {data,error}=await db.auth.getSession();
@@ -23,7 +23,7 @@ async function projectUrl(slug){
  return validUrl(row?.url);
 }
 if(!$('#loginForm')){
- const links=[...document.querySelectorAll('.restricted-link')];
+ 
  const nav=$('.access-link');
  const adminLink=document.createElement('a');
  adminLink.href='admin.html';
@@ -52,9 +52,10 @@ if(!$('#loginForm')){
   adminLink.style.display=r?'inline-flex':'none';
  editor.setRole(r);
   memberLink.style.display=r==='member'?'block':'none';
-  for(const a of links)a.textContent=canAccess(a.dataset.project,r)?'🔒 Acceder al proyecto ↗':'🔒 Iniciar sesión para acceder';
+  for(const a of document.querySelectorAll('.restricted-link'))a.textContent=canAccess(a.dataset.project,r)?'🔒 Acceder al proyecto ↗':'🔒 Iniciar sesión para acceder';
  }
- for(const a of links){a.addEventListener('click',async e=>{
+ document.addEventListener('click',async e=>{
+  const a=e.target.closest?.('.restricted-link');if(!a)return;
   e.preventDefault();if(a.dataset.busy)return;a.dataset.busy='1';
   const slug=a.dataset.project;
   let tab=null, opened=false;
@@ -73,7 +74,8 @@ if(!$('#loginForm')){
    if(!tab || tab.closed){alert('No se pudo abrir la nueva pestaña. Permití las ventanas emergentes para este sitio e intentá nuevamente.');return;}
    tab.location.replace(url);opened=true;
   }catch(err){alert('No se pudo acceder al proyecto: '+err.message)}finally{if(tab&&!opened&&!tab.closed)tab.close();delete a.dataset.busy;}
- });}
+ });
+ document.addEventListener('geolab:cards-changed',()=>{for(const a of document.querySelectorAll('.restricted-link'))a.textContent=canAccess(a.dataset.project,currentRole)?'🔒 Acceder al proyecto ↗':'🔒 Iniciar sesión para acceder';});
  db.auth.onAuthStateChange(()=>{setTimeout(updatePortal,0)});
  window.addEventListener('pageshow',updatePortal);
  window.addEventListener('focus',updatePortal);
@@ -88,7 +90,7 @@ async function users(){const rows=await run(db.from('geolab_roles').select('*'))
 async function content(){values=Object.fromEntries((await run(db.from('geolab_content').select('*'))).map(r=>[r.key,r.value]));try{const html=await (await fetch('index.html')).text();const doc=new DOMParser().parseFromString(html,'text/html');for(const [k,[sel]] of Object.entries(fields))defaults[k]=doc.querySelector(sel)?.textContent.trim()||''}catch{};$('#contentKey').replaceChildren(...Object.entries(fields).map(([k,v])=>new Option(v[1],k)));showValue()}
 function showValue(){const f=$('#contentForm');f.elements.value.value=values[f.elements.key.value]??defaults[f.elements.key.value]??'';}
 
-const restrictedNames = { 'hidraulica':'Paneles de Simulación Hidráulica', 'alertas-desastres':'Panel de seguimiento de eventos', 'incendios-seguimiento':'Alerta de Incendios y Seguimiento', 'parcelas-semilleras':'Monitoreo de parcelas semilleras de soja y trigo 2024-2025 DISE SENAVE', 'casetas-vegetales':'GEOVisor de casetas vegetales del distrito de 3 de febrero, Caaguazú', 'municipalidad-asuncion':'Panel de Monitoreo y Gestión de Actividades de la Municipalidad de Asunción' };
+const restrictedNames = { 'hidraulica':'Paneles de Simulación Hidráulica', 'alertas-desastres':'Panel de seguimiento de eventos', 'incendios-seguimiento':'Alerta de Incendios y Seguimiento', 'parcelas-semilleras':'Monitoreo de parcelas semilleras de soja y trigo 2024-2025 DISE SENAVE', 'casetas-vegetales':'GEOVisor de casetas vegetales del distrito de 3 de febrero, Caaguazú', 'municipalidad-asuncion':'Panel de Monitoreo y Gestión de Actividades de la Municipalidad de Asunción', 'observatorio-inundaciones':'Observatorio de Inundaciones' };
 const requestedProject = new URLSearchParams(location.search).get('proyecto');
 function validUrl(value){try{const u=new URL(value);return u.protocol==='https:'?u.href:null}catch{return null}}
 async function restricted(){
