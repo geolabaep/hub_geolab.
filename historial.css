@@ -1,0 +1,42 @@
+/* Historial privado, adaptable a escritorio y dispositivos móviles. */
+.top #nav .ge-editor-menu [hidden], .ge-history-dialog [hidden] { display:none !important; }
+.ge-history-dialog {
+  width:min(880px,calc(100% - 24px)); max-height:88vh; max-height:88dvh;
+  overflow:auto; border:1px solid #dce5e9; border-radius:15px;
+  padding:24px; background:#fff; color:#122b40; box-shadow:0 24px 80px #07172755;
+}
+.ge-history-dialog::backdrop { background:#071727ad; }
+.ge-history-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.ge-history-header h2 { margin:0; font-size:clamp(23px,4vw,32px); line-height:1.2; }
+.ge-history-dialog .ge-history-close { font-size:26px; min-width:44px; min-height:44px; line-height:1; padding:5px; }
+.ge-history-intro { color:#53677a; font-size:14px; margin:12px 0 18px; }
+.ge-history-toolbar { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
+.ge-history-toolbar input { min-width:0; flex:1 1 200px; font:inherit; font-size:16px; border:1px solid #b8cbd4; border-radius:7px; padding:10px 12px; }
+.ge-history-dialog button { min-height:42px; max-width:100%; white-space:normal; }
+.ge-history-status { font-size:13px; color:#007b91; overflow-wrap:anywhere; }
+.ge-history-status:empty { display:none; }
+.ge-history-card { border:1px solid #dce5e9; border-radius:10px; padding:14px 16px; margin:10px 0; overflow-wrap:anywhere; }
+.ge-history-card-top { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+.ge-history-card h3,.ge-history-detail h3 { font-size:17px; line-height:1.3; margin:0; }
+.ge-history-meta,.ge-history-key { color:#53677a; margin:6px 0; font-size:13px; overflow-wrap:anywhere; }
+.ge-history-key { font-size:12px; }
+.ge-history-badge { font-size:12px; font-weight:600; border-radius:5px; padding:3px 9px; background:#e7eef1; color:#122b40; }
+.ge-history-badge[data-operation="insert"] { background:#e0f2e7; color:#205d38; }
+.ge-history-badge[data-operation="update"] { background:#e2f2f6; color:#006779; }
+.ge-history-badge[data-operation="delete"] { background:#fce8e5; color:#8d3229; }
+.ge-history-badge[data-operation="restore"] { background:#eeebfa; color:#584383; }
+.ge-history-empty { color:#53677a; text-align:center; padding:25px 8px; }
+.ge-history-more { margin-top:10px; }
+.ge-history-detail h3 { margin-top:18px; }
+.ge-history-values { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:16px 0; }
+.ge-history-values>div { border:1px solid #dce5e9; border-radius:8px; padding:12px; min-width:0; background:#f3f7f9; }
+.ge-history-values h4 { margin:0 0 8px; font-size:14px; }
+.ge-history-values pre { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font:13px/1.6 system-ui,sans-serif; max-height:260px; overflow:auto; }
+.ge-history-dialog .ge-history-restore { background:#071727; border-color:#071727; color:white; }
+.ge-history-dialog .ge-history-restore:hover { background:#173d50; }
+@media(max-width:620px) {
+  .ge-history-dialog { padding:16px; }
+  .ge-history-values { grid-template-columns:minmax(0,1fr); }
+  .ge-history-card { padding:12px; }
+  .ge-history-dialog .ge-history-restore { width:100%; }
+}

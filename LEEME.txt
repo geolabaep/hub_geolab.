@@ -1,51 +1,41 @@
-GEOLab — VISUALIZACIONES DEL SITIO Y CABECERA
-============================================
+GEOLab HUB - Historial de modificaciones
+========================================
 
-1. En el mismo proyecto de Supabase que utiliza el HUB GEOLab, abrir SQL Editor,
-   New query, copiar visualizaciones.sql completo y pulsar Run. No ejecutar
-   el SQL en los proyectos SEN ni Municipalidad.
-2. En el repositorio actual del HUB, guardar una copia de acceso.js y
-   editor-visual.js. Comparar con las versiones del paquete si hubo cambios
-   posteriores; este paquete se basa en los archivos compartidos en el chat.
-   Subir los cuatro archivos JS/CSS del paquete a la raíz de la rama main:
-      acceso.js           (reemplazar)
-      editor-visual.js    (reemplazar)
-      visualizaciones.js  (nuevo)
-      visualizaciones.css (nuevo)
-   No subir el SQL ni este instructivo al repositorio público.
-3. En index.html, sin borrar el resto del código:
-   - Antes del script que carga acceso.js, insertar:
-       <script defer src="visualizaciones.js"></script>
-   - Al final del head, después de responsive.css y antes de </head>, insertar:
-       <link rel="stylesheet" href="visualizaciones.css">
-   Guardar (Commit changes). No cambiar deploy.yml ni config.js.
-4. Esperar el despliegue de GitHub Actions. Comprobar:
-   - Sin sesión: no se muestra el menú de tres puntos ni las estadísticas.
-   - Usuario miembro: Visualizaciones y Proyectos internos en el menú.
-   - Admin: Visualizaciones, Editar página y Panel administrativo.
-   - Abrir Visualizaciones y verificar que los valores aparecen.
-   - Recargar en el mismo navegador en el mismo intervalo de 30 minutos:
-     el contador no debe aumentar. Otro navegador suma una visita.
-   - Cerrar sesión: el menú desaparece.
-   - Revisar el encabezado en escritorio y en teléfono.
+REQUISITO: ejecutar antes historial_modificaciones.sql en el proyecto HUB.
+Si ya aparecen la tabla geolab_content_history y el trigger
+geolab_content_audit_trg, no hace falta volver a ejecutar SQL.
 
-MÉTRICAS
-El conteo inicia cuando se publica esta actualización. No recupera visitas previas.
-Cada navegador recibe un identificador aleatorio que queda en su almacenamiento
-local; no se guarda IP, nombre o correo en la tabla. Un navegador puede representar
-varias personas y una persona puede usar varios navegadores. El conteo de visitas
-agrupa por intervalos fijos de 30 minutos (no es una sesión de duración exacta).
-No se contabiliza si se impide el almacenamiento local o se activa Do Not Track
-o Global Privacy Control. El registro público puede recibir tráfico automatizado,
-por lo que los datos son orientativos. Informar de la medición y el almacenamiento
-local en el aviso de privacidad del sitio. Los datos se agrupan en horario de Paraguay.
+1. En el repositorio hub_geolab. (rama main), guardar copias de acceso.js y
+   editor-visual.js. Subir a la raíz:
+     acceso.js             reemplazar
+     editor-visual.js      reemplazar
+     historial.js          nuevo
+     historial.css         nuevo
+   Los dos archivos reemplazados se basan en el paquete de Visualizaciones.
+   Si tuvieron otros cambios posteriores, compararlos antes de reemplazar.
+   No reemplazar acceso.css, responsive.css, visualizaciones.js ni visualizaciones.css.
+2. En index.html, antes del script acceso.js, agregar:
+   <script defer src="historial.js"></script>
+   Al final del head, después de visualizaciones.css, agregar:
+   <link rel="stylesheet" href="historial.css">
+   No borrar las referencias existentes.
+3. Commit changes. Esperar el despliegue de GitHub Actions.
+4. Ingresar con administrador y abrir los tres puntos > Historial de modificaciones.
+   Crear un cambio de prueba en un texto no crítico y comprobar autor, fecha,
+   valor anterior y nuevo. Deshacerlo con el botón correspondiente y verificar
+   que se registra una entrada nueva y se recuperó el texto anterior.
+5. Comprobar que Visualizaciones sigue funcionando, y que el historial no aparece
+   para miembros ni para visitantes. Revisar la vista móvil.
 
-BITÁCORA TÉCNICA
-Nuevo módulo de analítica: tabla geolab_visit_intervals, registro mediante RPC
-geolab_record_visit y estadísticas agregadas mediante RPC geolab_visit_stats.
-RLS habilitada, acceso directo revocado para roles de la aplicación, comprobación
-del rol institucional en la consulta de estadísticas. El menú comparte acceso
-a Visualizaciones para member y admin y conserva las funciones de edición solo
-para admin. CSS adicional para alinear la cabecera en escritorio y mantener el
-menú adaptable. No se modifica el sistema de despliegue. Validación de sintaxis
-JS realizada; pendiente de prueba en el sitio publicado y Supabase real.
+ALCANCE Y LIMITACIONES
+El trigger registra las operaciones INSERT, UPDATE y DELETE sobre geolab_content.
+Una tarjeta o modificación de texto puede involucrar varias claves, cada una
+con su propio registro. Deshacer actúa sobre una sola clave; no es una reversión
+masiva de todo el sitio ni de cambios en GitHub, permisos o contraseñas.
+El buscador filtra los registros descargados (Cargar más obtiene otra página).
+Se usa la zona horaria America/Asuncion y el correo de la sesión si está disponible.
+Las restauraciones se auditan igual que las modificaciones originales; no borran
+la bitácora. El servidor impide la restauración si el estado actual es distinto
+del estado posterior al cambio seleccionado.
+Permisos de lectura y restauración: comprobación de rol admin en Supabase.
+Pruebas de sintaxis JS realizadas; la prueba conectada a Supabase queda pendiente.

@@ -36,7 +36,8 @@ if(!$('#loginForm')){
  if(nav){nav.after(adminLink,memberLink);nav.parentElement.style.alignItems='center';}
  const analytics=window.createGeolabAnalytics?.({db,authorizedRole,run});
  if(analytics)analytics.record();
- const editor=window.createGeolabEditor({db,authorizedRole,run,adminLink,memberLink,analytics});
+ const historyUI=window.createGeolabHistory?.({db,authorizedRole,run});
+ const editor=window.createGeolabEditor({db,authorizedRole,run,adminLink,memberLink,analytics,historyUI});
  let currentRole=null;
  if(nav)nav.addEventListener('click',async e=>{
   if(!currentRole)return;
