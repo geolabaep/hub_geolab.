@@ -4,7 +4,7 @@
 'use strict';
 const initial=window.createGeolabEditor;
 if(typeof initial!=='function'||initial.geolabAgenda)return;
-const TABLE='geolab_eventos',BUCKET='geolab-media',MAX=20,MAX_BYTES=10*1024*1024;
+const TABLE='geolab_eventos',CONFIG='geolab_agenda_config',BUCKET='geolab-media',MAX=20,MAX_BYTES=10*1024*1024;
 const cats=['Actividad','Capacitación','Reunión institucional','Trabajo de campo','Convenio','Conferencia','Taller','Demostración tecnológica','Otro'];
 const E=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 const B=(text,func,cls)=>{const e=E('button',text,cls);e.type='button';e.onclick=func;return e};
@@ -30,13 +30,17 @@ function extended(options){
  function validPhoto(url){try{const u=new URL(url);return u.origin===ref.origin&&u.protocol==='https:'&&u.pathname.startsWith(prefix)&&/\.(png|jpe?g|webp)$/i.test(u.pathname)&&!u.username&&!u.password}catch{return false}}
  const photos=e=>Array.isArray(e.fotos)?e.fotos.filter(validPhoto).slice(0,MAX):[];
  const safeName=name=>name.replace(/\.[^.]+$/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,65)||'foto';
+ let publicVisible=false,visibilityKnown=false,visibilityBusy=false,visibilitySeq=0;
  let role=null,month=monthStart(today()),selected=null,events=[],loadSeq=0;
- const link=E('a','Agenda','ge-agenda-nav');link.href='#agenda-geolab';
+ const link=E('a','Agenda','ge-agenda-nav');link.href='#agenda-geolab';link.hidden=true;
  const contact=nav.querySelector('a[href="#contacto"]');
  if(contact)contact.after(link);else nav.insertBefore(link,nav.querySelector('.access-link'));
  link.addEventListener('click',()=>{nav.classList.remove('open');document.getElementById('menu')?.setAttribute('aria-expanded','false')});
  const css=E('style');
  css.textContent=`
+ #agenda-geolab[hidden],.ge-agenda-nav[hidden]{display:none!important}
+ .ge-agenda-visibility{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:#edf4f6;border:1px solid #d3e2e8;border-radius:9px;padding:12px;margin-bottom:15px}
+ .ge-agenda-visibility p{margin:0;font-size:13px}
  #agenda-geolab{background:#f2f6f8;scroll-margin-top:105px}
  .ge-agenda-header{display:flex;align-items:end;justify-content:space-between;gap:15px;flex-wrap:wrap}
  .ge-agenda-header h2{margin:4px 0 15px}
@@ -101,9 +105,9 @@ function extended(options){
  @media(max-width:550px){.ge-agenda-calendar{padding:10px}.ge-agenda-week,.ge-agenda-days{gap:4px}.ge-agenda-days button,.ge-agenda-emptyday{min-height:43px}.ge-agenda-days small{font-size:9px}.ge-agenda-cardgrid{grid-template-columns:1fr}.ge-agenda-dialog-body{padding:12px}.ge-agenda-dialog-head{padding:13px}.ge-agenda-cols{grid-template-columns:1fr}.ge-agenda-admin-row{align-items:start}.ge-agenda-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
  `;
  document.head.append(css);
- const section=E('section',undefined,'section');section.id='agenda-geolab';
+ const section=E('section',undefined,'section');section.id='agenda-geolab';section.hidden=true;
  const top=E('div',undefined,'ge-agenda-header'),intro=E('div');intro.append(E('p','AGENDA INSTITUCIONAL','eyebrow'),E('h2','Agenda GEOLab'),E('p','Actividades, encuentros y acontecimientos del laboratorio.'));
- const manage=B('Gestionar agenda',()=>openManage(),'ge-agenda-admin');manage.hidden=true;top.append(intro,manage);
+ const manage=B('Gestionar agenda',()=>openManage(),'ge-agenda-admin');manage.hidden=true;const preview=E('p','','ge-agenda-status');preview.hidden=true;intro.append(preview);top.append(intro,manage);
  const calendar=E('div',undefined,'ge-agenda-calendar');
  const bar=E('div',undefined,'ge-agenda-bar'),prev=B('←',()=>setMonth(shift(month,-1))),next=B('→',()=>setMonth(shift(month,1))),heading=E('h3');
  prev.setAttribute('aria-label','Mes anterior');next.setAttribute('aria-label','Mes siguiente');
@@ -162,6 +166,7 @@ function extended(options){
   }return result;
  }
  async function load(){
+  if(!publicVisible&&role!=='admin'){++loadSeq;events=[];cards.replaceChildren();drawCalendar();return}
   const token=++loadSeq,m=month;status.textContent='Cargando agenda…';
   try{const list=await queryMonth(m);if(token===loadSeq){events=list;render()}}
   catch(e){if(token===loadSeq){events=[];drawCalendar();cards.replaceChildren();status.textContent='No se pudo cargar la agenda. '+error(e)}}
@@ -171,6 +176,16 @@ function extended(options){
  const menu=adminLink?.closest('.ge-editor-wrap')?.querySelector('.ge-editor-menu');
  const menuItem=B('Gestionar agenda',()=>{if(menu)menu.hidden=true;adminLink?.setAttribute('aria-expanded','false');openManage()},'ge-agenda-admin-menu');menuItem.hidden=true;menu?.append(menuItem);
  let activeMonth=month,adminSeq=0,saving=false;
+ function applyVisibility(){
+  const show=publicVisible||role==='admin';section.hidden=!show;link.hidden=!show;preview.hidden=role!=='admin'||publicVisible;preview.textContent=visibilityKnown?'Agenda oculta para visitantes y miembros. Vista previa de administrador.':'No se pudo confirmar la visibilidad pública de Agenda.';
+  if(show)load();else {++loadSeq;events=[];cards.replaceChildren();drawCalendar();if(detail.dialog.open)detail.dialog.close()}
+ }
+ async function readVisibility(){
+  const token=++visibilitySeq;visibilityKnown=false;
+  try{const {data,error:err}=await db.from(CONFIG).select('visible').eq('id',true).single();if(err||!data||typeof data.visible!=='boolean')throw err||Error('Configuración no disponible.');if(token!==visibilitySeq)return;publicVisible=data.visible;visibilityKnown=true}
+  catch(e){if(token!==visibilitySeq)return;publicVisible=false;visibilityKnown=false;console.warn('Agenda: configuración de visibilidad',e)}
+  applyVisibility();
+ }
  async function requireAdmin(){if(role!=='admin'||await authorizedRole()!=='admin')throw Error('Acceso exclusivo para administradores.')}
  panel.dialog.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
  panel.dialog.addEventListener('close',()=>{adminSeq++;panel.body.replaceChildren();saving=false;panel.close.disabled=false});
@@ -180,7 +195,17 @@ function extended(options){
   const controls=E('div',undefined,'ge-agenda-bar'),m=E('input');m.type='month';m.className='ge-agenda-month';m.value=activeMonth.slice(0,7);m.setAttribute('aria-label','Mes de los eventos');m.onchange=()=>{if(/^\d{4}-\d{2}$/.test(m.value)){activeMonth=m.value+'-01';listAdmin()}};
   controls.append(m,B('＋ Nuevo acontecimiento',()=>eventForm(null),'primary'));
   const list=E('div',undefined,'ge-agenda-admin-list'),msg=E('p','Cargando…','ge-agenda-status');
-  panel.body.append(controls,msg,list);
+  const visBox=E('div',undefined,'ge-agenda-visibility'),visText=E('p','Consultando visibilidad…'),visButton=B('Cargando…',toggleVisibility,'primary');visButton.disabled=true;visBox.append(visText,visButton);
+  panel.body.append(visBox,controls,msg,list);
+  function paintVisibility(){visText.textContent=!visibilityKnown?'No se pudo consultar la visibilidad.':publicVisible?'Agenda visible para todo el público.':'Agenda oculta para visitantes y miembros.';visButton.textContent=!visibilityKnown?'Reintentar':publicVisible?'Ocultar agenda':'Mostrar agenda';visButton.disabled=visibilityBusy||role!=='admin'}
+  async function toggleVisibility(){
+   if(visibilityBusy||token!==adminSeq)return;try{await requireAdmin()}catch(e){visText.textContent=error(e);return}if(role!=='admin'||token!==adminSeq)return;
+   if(!visibilityKnown){await readVisibility();if(token===adminSeq)paintVisibility();return}
+   visibilityBusy=true;visButton.disabled=true;const target=!publicVisible;++visibilitySeq;
+   try{await requireAdmin();const {data,error:err}=await db.from(CONFIG).update({visible:target}).eq('id',true).select('visible').single();if(err||!data||data.visible!==target)throw err||Error('No se confirmó el cambio.');publicVisible=data.visible;visibilityKnown=true;applyVisibility();if(token===adminSeq)paintVisibility()}
+   catch(e){await readVisibility();if(token===adminSeq){paintVisibility();visText.textContent+=' '+error(e)}}finally{visibilityBusy=false;if(token===adminSeq)visButton.disabled=role!=='admin'}
+  }
+  readVisibility().then(()=>{if(token===adminSeq)paintVisibility()});
   try{await requireAdmin();const rows=await queryMonth(activeMonth,true);if(token!==adminSeq||!panel.dialog.open)return;msg.textContent=rows.length?rows.length+' acontecimientos, incluidos borradores.':'No hay acontecimientos en este mes.';for(const e of rows){const row=E('div',undefined,'ge-agenda-admin-row'),left=E('div');left.append(E('b',e.titulo),E('small',dateLabel(e)+' · '+(e.publicado?'Publicado':'Oculto / borrador')));row.append(left,B('Editar',()=>eventForm(e)));list.append(row)}}catch(e){if(token===adminSeq)msg.textContent=error(e)}
  }
  async function eventForm(event){
@@ -230,8 +255,8 @@ function extended(options){
   drawPhotos();listPhotos(true);
  }
  const baseRole=editor.setRole;
- editor.setRole=function(r){const result=baseRole.apply(this,arguments);role=r;manage.hidden=r!=='admin';menuItem.hidden=r!=='admin';if(r!=='admin'&&panel.dialog.open)panel.dialog.close();return result};
- drawCalendar();load();
+ editor.setRole=function(r){const result=baseRole.apply(this,arguments);role=r;manage.hidden=r!=='admin';menuItem.hidden=r!=='admin';if(r!=='admin'&&panel.dialog.open)panel.dialog.close();applyVisibility();return result};
+ drawCalendar();readVisibility();
  return editor;
 }
 extended.geolabAgenda=true;window.createGeolabEditor=extended;
