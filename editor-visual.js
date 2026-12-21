@@ -59,9 +59,110 @@ window.createGeolabEditor=function({db,authorizedRole,run,adminLink,memberLink,a
  const previous=added.get(id);if(previous?.el.isConnected)previous.el.replaceWith(el);else c.el.append(el);added.set(id,{el,c,d});return el}
  async function writeCard(key,value){if(await authorizedRole()!=='admin')throw Error('Acceso exclusivo para administradores.');const rows=await run(db.from('geolab_content').upsert({key,value},{onConflict:'key'}).select('key'));if(rows?.length!==1)throw Error('No se confirmó el guardado.');}
  function clearTools(){for(const t of tools)t.remove();tools.length=0;for(const [b,el] of markers){b.remove();el.classList.remove('ge-editor-target')}markers=[];}
+ // Configuración por tarjeta: los destinos se consultan bajo RLS, no en geolab_content.
+ const projectAccess=new Map();
+ const projectPlaceholder='https://geolabaep.github.io/hub_geolab/#proyectos';
+ const projectCollection=collections.find(c=>c.id==='projects');
+ let accessReady=false,projectForm=false;const defaultEditorHint=hint.textContent;
+ const legacyAdmin=new Set(['parcelas-semilleras','casetas-vegetales','municipalidad-asuncion']);
+ if(projectCollection?.el){
+  projectCollection.el.classList.add('ge-access-pending');
+  const css=node('style');css.textContent=`
+   .ge-access-pending .project .content > a,.ge-access-pending .ge-project-destination{visibility:hidden}
+   .ge-project-destination{align-self:flex-start;margin-top:auto}
+   .ge-project-access-note{font-size:13px;color:#53677a;line-height:1.5}
+  `;document.head.append(css);
+  const notice=node('p','Cargando acceso de proyectos…');notice.className='ge-project-access-note';notice.id='ge-project-access-status';notice.setAttribute('role','status');projectCollection.el.before(notice);
+ }
+ const projectBtnText=(level)=>level==='public'?'Ver proyecto ↗':role==='admin'||(level==='member'&&role==='member')?'🔒 Acceder al proyecto ↗':role==='member'?'🔒 Solo administradores':'🔒 Iniciar sesión para acceder';
+ function validDestination(v){const u=new URL(v);if(u.protocol!=='https:'||u.username||u.password||u.href===projectPlaceholder)throw Error('Ingresá una URL HTTPS válida del proyecto.');return u.href}
+ async function readProjectRules(){
+  if(!projectCollection?.el)return;
+  const notice=document.getElementById('ge-project-access-status');
+  projectCollection.el.classList.add('ge-access-pending');accessReady=false;
+  if(notice){notice.hidden=false;notice.textContent='Cargando acceso de proyectos…'}
+  try{
+   const all=[];for(let offset=0;;offset+=200){const rows=await run(db.from('geolab_project_card_access').select('card_id,level').order('card_id').range(offset,offset+199));if(!Array.isArray(rows))throw Error('Configuración inválida.');all.push(...rows);if(rows.length<200)break}
+   projectAccess.clear();for(const row of all)if(['public','member','admin'].includes(row.level))projectAccess.set(row.card_id,row.level);
+   accessReady=true;applyProjectRules();projectCollection.el.classList.remove('ge-access-pending');if(notice)notice.hidden=true;
+  }catch(e){console.warn('No se pudo cargar el acceso de proyectos',e);if(notice)notice.textContent='No se pudo comprobar el acceso de los proyectos. Recargá la página.'}
+ }
+ function applyProjectRules(){
+  if(!accessReady)return;
+  for(const [id,r] of [...original,...added]){
+   if(r.c!==projectCollection||!r.el.isConnected)continue;
+   const level=projectAccess.get(id);if(!level)continue;
+   const content=r.el.querySelector('.content');if(!content)continue;
+   let b=content.querySelector('.ge-project-destination');
+   if(!b){
+    const a=content.querySelector('a.btn')||content.querySelector('a');b=node('button');b.type='button';b.className='btn ge-project-destination';
+    if(a)a.replaceWith(b);else content.append(b);
+    b.onclick=async ()=>{
+     if(b.disabled||!accessReady)return;
+     const current=projectAccess.get(id);if(!current)return;
+     if(current!=='public'&&!role){location.assign('admin.html');return}
+     if(current==='admin'&&role!=='admin'){alert('Este proyecto es exclusivo para administradores.');return}
+     const tab=window.open('about:blank','_blank');if(!tab){alert('Permití las ventanas emergentes para abrir el proyecto.');return}tab.opener=null;b.disabled=true;let opened=false;
+     try{
+      const row=await run(db.from('geolab_project_card_urls').select('url').eq('card_id',id).maybeSingle());
+      if(!row?.url)throw Error('No tenés permiso para acceder o el enlace dejó de estar disponible.');
+      tab.location.replace(validDestination(row.url));opened=true;
+     }catch(e){alert('No se pudo abrir el proyecto: '+e.message)}finally{if(!opened&&!tab.closed)tab.close();b.disabled=false}
+    };
+   }
+   b.textContent=projectBtnText(level);
+  }
+ }
+ dialog.addEventListener('close',()=>{if(projectForm&&!dialog.open){body.replaceChildren();projectForm=false;hint.textContent=defaultEditorHint}});
+ async function openProject(c,id){
+  try{
+   if(role!=='admin'||await authorizedRole()!=='admin')throw Error('Acceso exclusivo para administradores.');
+   if(!accessReady)throw Error('No se pudo comprobar el acceso. Recargá la página antes de editar.');
+   if(busy||dialog.open)return;
+   const r=id?(original.get(id)||added.get(id)):null;if(id&&!r?.el.isConnected)throw Error('Tarjeta no disponible.');
+   const legacy=r?.el.querySelector('.restricted-link')?.dataset.project;
+   const existing=projectAccess.get(id);
+   let level=existing||(legacy?(legacyAdmin.has(legacy)?'admin':'member'):'public');
+   let url='';
+   if(existing){const row=await run(db.from('geolab_project_card_urls').select('url').eq('card_id',id).maybeSingle());if(!row)throw Error('No se pudo consultar el enlace configurado.');url=row.url||''}
+   else if(legacy){const row=await run(db.from('geolab_restricted_links').select('url').eq('slug',legacy).maybeSingle());url=row?.url||''}
+   else if(r){url=r.el.querySelector('.content > a')?.getAttribute('href')||''}
+   if(role!=='admin'||await authorizedRole()!=='admin')throw Error('La sesión cambió.');
+   if(dialog.open||busy)return;
+   projectForm=true;hint.textContent='El título, la descripción y la imagen son públicos. El enlace se guarda separado y se consulta según el nivel de acceso.';title.textContent=id?'Editar proyecto':'Agregar proyecto';body.replaceChildren();status.textContent='';
+   const field=(label,type,value)=>{const l=node('label',label),input=node(type==='textarea'?'textarea':type==='select'?'select':'input');if(type==='input')input.type='text';input.required=true;l.append(input);body.append(l);if(type!=='select')input.value=value||'';return input};
+   const originalCard=id&&original.has(id);
+   const t=field('Nombre','input',r?.el.querySelector('h3')?.textContent.trim());
+   const img=field('Imagen (ruta assets/ o HTTPS)','input',r?.el.querySelector('img')?.getAttribute('src'));
+   const desc=field('Descripción','textarea',r?.el.querySelector('.content > p')?.textContent.trim());
+   let category=null;
+   if(!originalCard){category=field('Categoría','select');for(const [v,text] of categoryOptions())category.append(new Option(text,v));if(r)category.value=r.el.dataset.cat}
+   const access=field('Nivel de acceso','select');
+   for(const [v,text] of [['public','Público — Todos los visitantes'],['member','Restringido — Miembros y administradores'],['admin','Exclusivo para administradores']])access.append(new Option(text,v));access.value=level;
+   const dest=field('Enlace del proyecto (HTTPS)','input',url);dest.autocomplete='off';
+   const warning=node('p','El nivel de acceso protege el enlace en el HUB, no el sitio externo. Un enlace anteriormente público puede seguir circulando.');warning.className='ge-project-access-note';body.append(warning);
+   form.onsubmit=async e=>{e.preventDefault();if(busy||role!=='admin')return;busy=true;save.disabled=cancel.disabled=true;
+    try{
+     if(await authorizedRole()!=='admin')throw Error('La sesión no tiene permiso de administrador.');
+     const d=checkData(c,{title:t.value,image:img.value,desc:desc.value,url:projectPlaceholder,category:category?.value||r?.el.dataset.cat});
+     const destination=validDestination(dest.value.trim());
+     const newLevel=access.value;if(!['public','member','admin'].includes(newLevel))throw Error('Nivel de acceso inválido.');
+     if(level!=='public'&&newLevel==='public'&&!confirm('¿Hacer público el enlace de este proyecto? Cualquier visitante podrá obtenerlo.'))return;
+     const key=id||'new_'+crypto.randomUUID();
+     const result=await run(db.rpc('geolab_save_project_card',{p_id:key,p_level:newLevel,p_url:destination,p_title:d.title,p_image:d.image,p_desc:d.desc,p_category:d.category}));
+     if(result!==key)throw Error('No se confirmó el guardado.');
+     projectAccess.set(key,newLevel);
+     if(originalCard){
+      for(const f of r.g.fields){if(f.kind==='href')continue;const v=f.key.endsWith('_title')?d.title:f.key.endsWith('_image')?d.image:f.key.endsWith('_desc')?d.desc:null;if(v!==null)apply(f,v)}
+     }else renderCard(c,key,d);
+     applyProjectRules();dialog.close();body.replaceChildren();projectForm=false;hint.textContent=defaultEditorHint;repaint();refreshFilters();
+    }catch(err){status.textContent=err.message}finally{busy=false;save.disabled=cancel.disabled=false}
+   };dialog.showModal();
+  }catch(err){alert(err.message)}
+ }
  // Accesos rápidos exclusivamente en Proyectos (modo normal de administrador).
  function quickProjects(){
-  if(role!=='admin'||!loaded)return;
+  if(role!=='admin'||!loaded||!accessReady)return;
   const c=collections.find(x=>x.id==='projects');
   if(!c?.el?.isConnected||!c.el.closest('#proyectos'))return;
   const styleId='ge-quick-project-style';
@@ -110,14 +211,15 @@ window.createGeolabEditor=function({db,authorizedRole,run,adminLink,memberLink,a
  for(const c of collections){if(!c.el?.isConnected)continue;const b=node('button','＋ Agregar '+c.label);b.type='button';b.className='ge-card-add';b.onclick=()=>openCard(c);c.el.before(b);tools.push(b);}
  for(const [id,r] of [...original,...added]){if(!r.el.isConnected)continue;const bar=node('div');bar.className='ge-card-tools';const del=node('button','Quitar');del.type='button';del.onclick=async e=>{e.stopPropagation();if(!confirm('¿Quitar esta tarjeta del sitio público?'))return;try{await writeCard(removedKey(id),'1');removed.add(id);r.el.remove();repaint();refreshFilters();recount()}catch(err){alert(err.message)}};if(added.has(id)){const b=node('button','✎ Editar');b.type='button';b.onclick=()=>openCard(r.c,id);bar.append(b)}bar.append(del);if(r.c.id==='social'){r.el.after(bar)}else r.el.append(bar);tools.push(bar)}
  }
- async function openCard(c,id){try{if(await authorizedRole()!=='admin')throw Error('Acceso exclusivo para administradores.');title.textContent=(id?'Editar ':'Agregar ')+c.label;body.replaceChildren();status.textContent='';const controls=[];for(const [k,label,kind,opt] of c.fields){const l=node('label',label);let input;if(kind==='category'){input=node('select');for(const [v,t] of categoryOptions())input.append(new Option(t,v))}else{input=node(k==='bio'||k==='desc'?'textarea':'input');if(input.tagName==='INPUT')input.type='text';}input.required=!opt;if(id)input.value=added.get(id).d[k]||'';l.append(input);body.append(l);controls.push([k,input]);}form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;save.disabled=cancel.disabled=true;try{const d=checkData(c,Object.fromEntries(controls.map(([k,i])=>[k,i.value])));const key=id||'new_'+crypto.randomUUID();await writeCard(cardKey(key),JSON.stringify({collection:c.id,data:d}));renderCard(c,key,d);dialog.close();repaint();refreshFilters();recount()}catch(err){status.textContent=err.message}finally{busy=false;save.disabled=cancel.disabled=false}};dialog.showModal()}catch(err){alert(err.message)}}
+ async function openCard(c,id){if(c.id==='projects')return openProject(c,id);try{if(await authorizedRole()!=='admin')throw Error('Acceso exclusivo para administradores.');title.textContent=(id?'Editar ':'Agregar ')+c.label;body.replaceChildren();status.textContent='';const controls=[];for(const [k,label,kind,opt] of c.fields){const l=node('label',label);let input;if(kind==='category'){input=node('select');for(const [v,t] of categoryOptions())input.append(new Option(t,v))}else{input=node(k==='bio'||k==='desc'?'textarea':'input');if(input.tagName==='INPUT')input.type='text';}input.required=!opt;if(id)input.value=added.get(id).d[k]||'';l.append(input);body.append(l);controls.push([k,input]);}form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;save.disabled=cancel.disabled=true;try{const d=checkData(c,Object.fromEntries(controls.map(([k,i])=>[k,i.value])));const key=id||'new_'+crypto.randomUUID();await writeCard(cardKey(key),JSON.stringify({collection:c.id,data:d}));renderCard(c,key,d);dialog.close();repaint();refreshFilters();recount()}catch(err){status.textContent=err.message}finally{busy=false;save.disabled=cancel.disabled=false}};dialog.showModal()}catch(err){alert(err.message)}}
  
- async function load(){try{const rows=await run(db.from('geolab_content').select('key,value'));for(const row of rows){const f=map.get(row.key);if(f)try{apply(f,row.value)}catch(e){console.warn('Contenido inválido ignorado',row.key,e.message)}}for(const row of rows)if(row.key.startsWith('cms_year_')){try{applyYear(row.key.slice(9),JSON.parse(row.value))}catch(e){console.warn('Año inválido',e)}}sortYears();for(const row of rows)if(row.key.startsWith('cms_removed_')&&row.value==='1')removed.add(row.key.slice(12));for(const [id,r] of original)if(removed.has(id))r.el.remove();for(const row of rows)if(row.key.startsWith('cms_card_')){const id=row.key.slice(9);if(removed.has(id))continue;try{const obj=JSON.parse(row.value);const c=collections.find(x=>x.id===obj.collection);if(c?.el?.isConnected)renderCard(c,id,obj.data)}catch(e){console.warn('Tarjeta inválida',e)}}refreshFilters();const ind=rows.find(r=>r.key==='cms_intern_indicators');if(ind)try{indicatorConfig=JSON.parse(ind.value)||{}}catch{}recount();loaded=true;repaint()}catch(e){console.warn('No se pudo cargar contenido',e);loaded=false}}
+ async function load(){try{const rows=await run(db.from('geolab_content').select('key,value'));for(const row of rows){const f=map.get(row.key);if(f)try{apply(f,row.value)}catch(e){console.warn('Contenido inválido ignorado',row.key,e.message)}}for(const row of rows)if(row.key.startsWith('cms_year_')){try{applyYear(row.key.slice(9),JSON.parse(row.value))}catch(e){console.warn('Año inválido',e)}}sortYears();for(const row of rows)if(row.key.startsWith('cms_removed_')&&row.value==='1')removed.add(row.key.slice(12));for(const [id,r] of original)if(removed.has(id))r.el.remove();for(const row of rows)if(row.key.startsWith('cms_card_')){const id=row.key.slice(9);if(removed.has(id))continue;try{const obj=JSON.parse(row.value);const c=collections.find(x=>x.id===obj.collection);if(c?.el?.isConnected)renderCard(c,id,obj.data)}catch(e){console.warn('Tarjeta inválida',e)}}refreshFilters();const ind=rows.find(r=>r.key==='cms_intern_indicators');if(ind)try{indicatorConfig=JSON.parse(ind.value)||{}}catch{}recount();await readProjectRules();loaded=true;repaint()}catch(e){console.warn('No se pudo cargar contenido',e);loaded=false}}
  function stop(){enabled=false;clearTools();edit.textContent='✎ Editar página';if(dialog.open&&!busy)dialog.close()}
  function setRole(r){
   const changed=role!==r;
   role=r;
-  if(r!=='admin')stop();
+  if(r!=='admin'){if(projectForm){body.replaceChildren();projectForm=false;hint.textContent=defaultEditorHint;if(dialog.open)dialog.close()}stop()}
+  applyProjectRules();
   if(changed)closeMenu();
   edit.hidden=r!=='admin';panel.hidden=r!=='admin';
   edit.style.display=r==='admin'?'':'none';panel.style.display=r==='admin'?'':'none';
@@ -126,7 +228,7 @@ window.createGeolabEditor=function({db,authorizedRole,run,adminLink,memberLink,a
   if(historyUI)historyUI.setRole(r);
   if(changed&&r==='admin'&&loaded)repaint();
  }
- async function open(g){if(await authorizedRole()!=='admin'){stop();return}title.textContent='Editar · '+g.title;body.replaceChildren();status.textContent='';const controls=[];for(const f of g.fields){const label=node('label',f.label);const input=node(f.kind==='text'?'textarea':'input');if(input.tagName==='TEXTAREA')input.rows=3;else input.type='text';input.value=get(f);input.required=true;label.append(input);body.append(label);controls.push([f,input,input.value])}form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;save.disabled=cancel.disabled=true;try{if(await authorizedRole()!=='admin')throw Error('La sesión no tiene permiso de administrador.');const changes=controls.filter(([,i,old])=>i.value!==old).map(([f,i])=>({key:f.key,value:validate(f,i.value.trim())}));if(changes.length){const rows=await run(db.from('geolab_content').upsert(changes,{onConflict:'key'}).select('key,value'));if(rows.length!==changes.length)throw Error('No se confirmó el guardado de todos los campos.');for(const row of rows)apply(map.get(row.key),row.value)}recount();dialog.close();if(g.el?.matches('.project')){repaint();refreshFilters()}}catch(err){status.textContent=err.message}finally{busy=false;save.disabled=cancel.disabled=false}};dialog.showModal()}
+ async function open(g){if(g.cardId&&original.get(g.cardId)?.c===projectCollection)return openProject(projectCollection,g.cardId);if(await authorizedRole()!=='admin'){stop();return}title.textContent='Editar · '+g.title;body.replaceChildren();status.textContent='';const controls=[];for(const f of g.fields){const label=node('label',f.label);const input=node(f.kind==='text'?'textarea':'input');if(input.tagName==='TEXTAREA')input.rows=3;else input.type='text';input.value=get(f);input.required=true;label.append(input);body.append(label);controls.push([f,input,input.value])}form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;save.disabled=cancel.disabled=true;try{if(await authorizedRole()!=='admin')throw Error('La sesión no tiene permiso de administrador.');const changes=controls.filter(([,i,old])=>i.value!==old).map(([f,i])=>({key:f.key,value:validate(f,i.value.trim())}));if(changes.length){const rows=await run(db.from('geolab_content').upsert(changes,{onConflict:'key'}).select('key,value'));if(rows.length!==changes.length)throw Error('No se confirmó el guardado de todos los campos.');for(const row of rows)apply(map.get(row.key),row.value)}recount();dialog.close();if(g.el?.matches('.project')){repaint();refreshFilters()}}catch(err){status.textContent=err.message}finally{busy=false;save.disabled=cancel.disabled=false}};dialog.showModal()}
  edit.onclick=async()=>{closeMenu();if(enabled){stop();repaint();return}try{if(await authorizedRole()!=='admin')throw Error('Acceso exclusivo para administradores.');if(!loaded){await load();if(!loaded)throw Error('No se pudo cargar el contenido publicado.')}enabled=true;edit.textContent='Salir del modo edición';repaint();}catch(e){alert(e.message)}};
  setRole(null);return {setRole,load};
 };
