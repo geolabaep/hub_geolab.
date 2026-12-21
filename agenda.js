@@ -51,25 +51,24 @@ function extended(options){
  .ge-agenda-month{font:inherit;border:1px solid #b8cbd4;border-radius:7px;padding:7px 9px;max-width:100%;color:#122b40}
  .ge-agenda-week,.ge-agenda-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
  .ge-agenda-week span{text-align:center;font-size:12px;color:#53677a;font-weight:700}
- .ge-agenda-days button,.ge-agenda-emptyday{min-height:61px;min-width:0}
- .ge-agenda-days button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;padding:4px;background:#f4f7f9;color:#254152;border-color:#e5ecef;border-radius:8px;font-weight:700}
- .ge-agenda-days button.has-events{background:#d8f1f4;color:#126775;border-color:#a6d7df}
- .ge-agenda-days button[aria-pressed=true]{background:#126f80;color:#fff;border-color:#126f80}
- .ge-agenda-days button:focus-visible{outline:2px solid #0a7485;outline-offset:2px}
- .ge-agenda-days small{font-size:10px;line-height:1.1;font-weight:600}
+ .ge-agenda-day,.ge-agenda-emptyday{min-height:96px;min-width:0}
+ .ge-agenda-day{display:flex;flex-direction:column;gap:5px;align-items:stretch;padding:6px;border:1px solid #e0e8ec;border-radius:8px;background:#f4f7f9;color:#254152;min-width:0}
+ .ge-agenda-day.has-events{background:#edf8f9;border-color:#a6d7df}
+ .ge-agenda-day.is-selected{box-shadow:inset 0 0 0 2px #168699}
+ .ge-agenda-day.is-today .ge-agenda-day-number{background:#126f80;color:white}
+ .ge-agenda-day-number{display:grid;place-items:center;align-self:flex-start;width:27px;height:27px;padding:0;border:0;border-radius:50%;font-size:13px;font-weight:700;line-height:1;color:#254152;background:transparent}
+ button.ge-agenda-day-number:hover{background:#d8f1f4;color:#126775}
+ .ge-agenda-day-events{display:flex;flex-direction:column;gap:5px;min-width:0}
+ button.ge-agenda-day-event{display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:left;min-width:0;width:100%;padding:5px;border-radius:6px;background:white;border:1px solid #b1d9df;border-left:3px solid #168699;color:#163b48;font-size:12px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+ button.ge-agenda-day-event:hover{background:#d8f1f4}
+ button.ge-agenda-day-event:focus-visible,button.ge-agenda-day-number:focus-visible{outline:2px solid #0a7485;outline-offset:2px}
+ .ge-agenda-day-event img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:3px;background:#dbe9ee}
+ .ge-agenda-day-event span{display:block;min-width:0;overflow-wrap:anywhere}
  .ge-agenda-legend{display:flex;align-items:center;gap:7px;font-size:13px;color:#53677a;margin:12px 0 0}
- .ge-agenda-dot{width:10px;height:10px;border-radius:50%;background:#168699;display:inline-block}
- .ge-agenda-cardgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
- .ge-agenda-card{background:white;border:1px solid #dce5e9;border-radius:13px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 5px 20px #102c4010}
- .ge-agenda-cover{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#dbe9ee}
- .ge-agenda-placeholder{width:100%;aspect-ratio:16/9;display:grid;place-items:center;background:#e7f1f4;color:#326477;font-size:34px}
- .ge-agenda-info{padding:18px;display:flex;flex-direction:column;align-items:flex-start;flex:1;gap:6px}
- .ge-agenda-info h3{margin:5px 0 10px;font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+ .ge-agenda-dot{width:10px;height:10px;border-radius:50%;background:#168699;display:inline-block;flex:none}
  .ge-agenda-date{color:#53677a;font-size:13px;font-weight:650}
- .ge-agenda-info button{margin-top:auto;width:100%;text-align:left}
- .ge-agenda-info .tag{font-size:11px}
- .ge-agenda-summary{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:24px 0 13px}
- .ge-agenda-summary h3{margin:0}
+ .ge-agenda-calendar>.ge-agenda-status{margin:8px 0 0}
+ .ge-agenda-calendar>.ge-agenda-status[hidden]{display:none!important}
  .ge-agenda-status{font-size:14px;color:#53677a}
  .ge-agenda-dialog{box-sizing:border-box;width:min(900px,calc(100% - 24px));max-width:none;max-height:90vh;max-height:90dvh;overflow:auto;padding:0;border:1px solid #cbdbe2;border-radius:16px;color:#122b40;background:white}
  .ge-agenda-dialog::backdrop{background:#071727b8}
@@ -101,8 +100,7 @@ function extended(options){
  .ge-agenda-public-note{background:#eef5f7;border-radius:7px;padding:8px;font-size:12px;margin:0}
  .ge-agenda-nav{white-space:nowrap}
  @media(min-width:951px){.top nav:has(.ge-agenda-nav){column-gap:clamp(8px,1vw,15px)}}
- @media(max-width:850px){.ge-agenda-cardgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
- @media(max-width:550px){.ge-agenda-calendar{padding:10px}.ge-agenda-week,.ge-agenda-days{gap:4px}.ge-agenda-days button,.ge-agenda-emptyday{min-height:43px}.ge-agenda-days small{font-size:9px}.ge-agenda-cardgrid{grid-template-columns:1fr}.ge-agenda-dialog-body{padding:12px}.ge-agenda-dialog-head{padding:13px}.ge-agenda-cols{grid-template-columns:1fr}.ge-agenda-admin-row{align-items:start}.ge-agenda-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:550px){.ge-agenda-calendar{padding:10px}.ge-agenda-week,.ge-agenda-days{gap:4px}.ge-agenda-day,.ge-agenda-emptyday{min-height:55px}.ge-agenda-day{padding:3px;gap:3px}.ge-agenda-day-number{width:20px;height:20px;font-size:11px}.ge-agenda-day-events{gap:3px}button.ge-agenda-day-event{padding:3px 2px;border-left-width:2px;font-size:10px;line-height:1.2}.ge-agenda-day-event img{aspect-ratio:4/3}.ge-agenda-week span{font-size:10px}.ge-agenda-dialog-body{padding:12px}.ge-agenda-dialog-head{padding:13px}.ge-agenda-cols{grid-template-columns:1fr}.ge-agenda-admin-row{align-items:start}.ge-agenda-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
  `;
  document.head.append(css);
  const section=E('section',undefined,'section');section.id='agenda-geolab';section.hidden=true;
@@ -117,10 +115,8 @@ function extended(options){
  const week=E('div',undefined,'ge-agenda-week');for(const d of ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'])week.append(E('span',d));
  const days=E('div',undefined,'ge-agenda-days');
  const legend=E('p',undefined,'ge-agenda-legend');legend.append(E('span',undefined,'ge-agenda-dot'),document.createTextNode(' Fechas con acontecimientos'));
- calendar.append(bar,week,days,legend);
- const summary=E('div',undefined,'ge-agenda-summary'),summaryTitle=E('h3','Acontecimientos del mes'),all=B('Ver todo el mes',()=>{selected=null;render()});all.hidden=true;summary.append(summaryTitle,all);
  const status=E('p','Cargando agenda…','ge-agenda-status');status.setAttribute('role','status');
- const cards=E('div',undefined,'ge-agenda-cardgrid');section.append(top,calendar,summary,status,cards);docs.after(section);
+ calendar.append(bar,week,days,legend,status);section.append(top,calendar);docs.after(section);
  function buildDialog(title){
   const dialog=E('dialog',undefined,'ge-agenda-dialog'),head=E('div',undefined,'ge-agenda-dialog-head'),h=E('h2',title),close=B('Cerrar',()=>dialog.close()),body=E('div',undefined,'ge-agenda-dialog-body');head.append(h,close);dialog.append(head,body);document.body.append(dialog);return {dialog,h,body,close};
  }
@@ -135,26 +131,32 @@ function extended(options){
   if(pics.length){detail.body.append(E('h3','Galería fotográfica'));const g=E('div',undefined,'ge-agenda-gallery');for(const [i,url] of pics.entries()){const a=E('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';const im=E('img');im.src=url;im.alt=e.titulo+' · Foto '+(i+1);im.loading='lazy';a.append(im);g.append(a)}detail.body.append(g)}
   if(!detail.dialog.open)detail.dialog.showModal();
  }
- function card(e){
-  const c=E('article',undefined,'ge-agenda-card'),imgs=photos(e);
-  if(imgs.length){const img=E('img',undefined,'ge-agenda-cover');img.src=imgs[0];img.alt=e.titulo;img.loading='lazy';c.append(img)}else c.append(E('div','▦','ge-agenda-placeholder'));
-  const content=E('div',undefined,'ge-agenda-info');content.append(E('span',dateLabel(e),'ge-agenda-date'),E('span',e.categoria,'tag'),E('h3',e.titulo),B('Ver acontecimiento →',()=>showEvent(e)));c.append(content);return c;
+ function eventInDay(e,d){
+  const b=B('',()=>{selected=d;showEvent(e)},'ge-agenda-day-event');
+  b.setAttribute('aria-label',e.titulo+' · '+dateLabel(e)+' · Ver acontecimiento');
+  b.title=e.titulo;
+  const pics=photos(e);
+  if(pics.length){const img=E('img');img.src=pics[0];img.alt='';img.loading='lazy';img.onerror=()=>img.remove();b.append(img)}
+  b.append(E('span',e.titulo));return b;
  }
  function drawCalendar(){
   heading.textContent=fmtMonth.format(parse(month));picker.value=month.slice(0,7);days.replaceChildren();
   const lead=(parse(month).getUTCDay()+6)%7;for(let i=0;i<lead;i++)days.append(E('span',undefined,'ge-agenda-emptyday'));
-  const n=Number(monthEnd(month).slice(-2));
+  const n=Number(monthEnd(month).slice(-2)),now=today();
   for(let i=1;i<=n;i++){
-   const d=month.slice(0,8)+String(i).padStart(2,'0'),count=events.filter(e=>onDay(e,d)).length;
-   const b=B(String(i),()=>{selected=d;render()},count?'has-events':'');
-   b.setAttribute('aria-pressed',String(selected===d));b.setAttribute('aria-label',fmt.format(parse(d))+(count?' · '+count+' acontecimientos':''));
-   if(count)b.append(E('small',count===1?'● 1':'● '+count));days.append(b);
+   const d=month.slice(0,8)+String(i).padStart(2,'0'),list=events.filter(e=>onDay(e,d));
+   const cell=E('div',undefined,'ge-agenda-day'+(list.length?' has-events':'')+(selected===d?' is-selected':'')+(now===d?' is-today':''));
+   cell.setAttribute('data-date',d);cell.setAttribute('role','group');cell.setAttribute('aria-label',fmt.format(parse(d))+(list.length?' · '+list.length+' acontecimientos':''));
+   const num=role==='admin'?B(String(i),()=>{selected=d;drawCalendar()},'ge-agenda-day-number'):E('span',String(i),'ge-agenda-day-number');
+   if(role==='admin')num.setAttribute('aria-label','Seleccionar '+fmt.format(parse(d)));
+   if(now===d)num.setAttribute('aria-current','date');
+   cell.append(num);
+   if(list.length){const contents=E('div',undefined,'ge-agenda-day-events');for(const e of list)contents.append(eventInDay(e,d));cell.append(contents)}
+   days.append(cell);
   }
  }
  function render(){
-  drawCalendar();all.hidden=!selected;summaryTitle.textContent=selected?'Acontecimientos · '+fmt.format(parse(selected)):'Acontecimientos del mes';
-  const list=selected?events.filter(e=>onDay(e,selected)):events;
-  cards.replaceChildren();for(const e of list)cards.append(card(e));status.textContent=list.length?' '+list.length+' acontecimiento'+(list.length===1?'':'s'):'No hay acontecimientos publicados para esta selección.';
+  drawCalendar();status.hidden=events.length>0;status.textContent=events.length?'':'No hay acontecimientos publicados este mes.';
  }
  async function queryMonth(m,admin=false){
   const result=[];const end=monthEnd(m);
@@ -166,19 +168,19 @@ function extended(options){
   }return result;
  }
  async function load(){
-  if(!publicVisible&&role!=='admin'){++loadSeq;events=[];cards.replaceChildren();drawCalendar();return}
-  const token=++loadSeq,m=month;status.textContent='Cargando agenda…';
+  if(!publicVisible&&role!=='admin'){++loadSeq;events=[];drawCalendar();return}
+  const token=++loadSeq,m=month;status.hidden=false;status.textContent='Cargando agenda…';
   try{const list=await queryMonth(m);if(token===loadSeq){events=list;render()}}
-  catch(e){if(token===loadSeq){events=[];drawCalendar();cards.replaceChildren();status.textContent='No se pudo cargar la agenda. '+error(e)}}
+  catch(e){if(token===loadSeq){events=[];drawCalendar();status.hidden=false;status.textContent='No se pudo cargar la agenda. '+error(e)}}
  }
- function setMonth(m){month=m;selected=null;events=[];drawCalendar();cards.replaceChildren();load()}
+ function setMonth(m){month=m;selected=null;events=[];drawCalendar();load()}
  const panel=buildDialog('Gestionar agenda');
  const menu=adminLink?.closest('.ge-editor-wrap')?.querySelector('.ge-editor-menu');
  const menuItem=B('Gestionar agenda',()=>{if(menu)menu.hidden=true;adminLink?.setAttribute('aria-expanded','false');openManage()},'ge-agenda-admin-menu');menuItem.hidden=true;menu?.append(menuItem);
  let activeMonth=month,adminSeq=0,saving=false;
  function applyVisibility(){
   const show=publicVisible||role==='admin';section.hidden=!show;link.hidden=!show;preview.hidden=role!=='admin'||publicVisible;preview.textContent=visibilityKnown?'Agenda oculta para visitantes y miembros. Vista previa de administrador.':'No se pudo confirmar la visibilidad pública de Agenda.';
-  if(show)load();else {++loadSeq;events=[];cards.replaceChildren();drawCalendar();if(detail.dialog.open)detail.dialog.close()}
+  if(show)load();else {++loadSeq;events=[];drawCalendar();if(detail.dialog.open)detail.dialog.close()}
  }
  async function readVisibility(){
   const token=++visibilitySeq;visibilityKnown=false;
