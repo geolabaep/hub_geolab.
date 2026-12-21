@@ -91,6 +91,10 @@ function extended(options){
  .ge-agenda-admin-list{display:grid;gap:8px;margin:10px 0}
  .ge-agenda-admin-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid #dce5e9;border-radius:8px}
  .ge-agenda-admin-row b{font-size:14px;overflow-wrap:anywhere}
+ .ge-agenda-admin-row-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
+ button.ge-agenda-delete{color:#a12626;border-color:#e5b5b5;background:#fff}
+ button.ge-agenda-delete:hover{background:#fce8e8;color:#8e1d1d}
+ button.ge-agenda-delete:disabled{opacity:.55;cursor:wait}
  .ge-agenda-admin-row small{display:block;color:#53677a}
  .ge-agenda-photo-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
  .ge-agenda-photo-row>div{min-width:0;padding:7px;border:1px solid #dce5e9;border-radius:8px}
@@ -100,7 +104,7 @@ function extended(options){
  .ge-agenda-public-note{background:#eef5f7;border-radius:7px;padding:8px;font-size:12px;margin:0}
  .ge-agenda-nav{white-space:nowrap}
  @media(min-width:951px){.top nav:has(.ge-agenda-nav){column-gap:clamp(8px,1vw,15px)}}
- @media(max-width:550px){.ge-agenda-calendar{padding:10px}.ge-agenda-week,.ge-agenda-days{gap:4px}.ge-agenda-day,.ge-agenda-emptyday{min-height:55px}.ge-agenda-day{padding:3px;gap:3px}.ge-agenda-day-number{width:20px;height:20px;font-size:11px}.ge-agenda-day-events{gap:3px}button.ge-agenda-day-event{padding:3px 2px;border-left-width:2px;font-size:10px;line-height:1.2}.ge-agenda-day-event img{aspect-ratio:4/3}.ge-agenda-week span{font-size:10px}.ge-agenda-dialog-body{padding:12px}.ge-agenda-dialog-head{padding:13px}.ge-agenda-cols{grid-template-columns:1fr}.ge-agenda-admin-row{align-items:start}.ge-agenda-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:550px){.ge-agenda-calendar{padding:10px}.ge-agenda-week,.ge-agenda-days{gap:4px}.ge-agenda-day,.ge-agenda-emptyday{min-height:55px}.ge-agenda-day{padding:3px;gap:3px}.ge-agenda-day-number{width:20px;height:20px;font-size:11px}.ge-agenda-day-events{gap:3px}button.ge-agenda-day-event{padding:3px 2px;border-left-width:2px;font-size:10px;line-height:1.2}.ge-agenda-day-event img{aspect-ratio:4/3}.ge-agenda-week span{font-size:10px}.ge-agenda-dialog-body{padding:12px}.ge-agenda-dialog-head{padding:13px}.ge-agenda-cols{grid-template-columns:1fr}.ge-agenda-admin-row{align-items:start;flex-wrap:wrap}.ge-agenda-admin-row-actions{width:100%;justify-content:flex-end}.ge-agenda-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
  `;
  document.head.append(css);
  const section=E('section',undefined,'section');section.id='agenda-geolab';section.hidden=true;
@@ -192,23 +196,33 @@ function extended(options){
  panel.dialog.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
  panel.dialog.addEventListener('close',()=>{adminSeq++;panel.body.replaceChildren();saving=false;panel.close.disabled=false});
  async function openManage(){try{await requireAdmin();if(panel.dialog.open)return;activeMonth=month;panel.dialog.showModal();listAdmin()}catch(e){alert(error(e))}}
- async function listAdmin(){
+ async function listAdmin(notice=''){
   const token=++adminSeq;panel.h.textContent='Gestionar agenda';panel.body.replaceChildren();
   const controls=E('div',undefined,'ge-agenda-bar'),m=E('input');m.type='month';m.className='ge-agenda-month';m.value=activeMonth.slice(0,7);m.setAttribute('aria-label','Mes de los eventos');m.onchange=()=>{if(/^\d{4}-\d{2}$/.test(m.value)){activeMonth=m.value+'-01';listAdmin()}};
   controls.append(m,B('＋ Nuevo acontecimiento',()=>eventForm(null),'primary'));
   const list=E('div',undefined,'ge-agenda-admin-list'),msg=E('p','Cargando…','ge-agenda-status');
   const visBox=E('div',undefined,'ge-agenda-visibility'),visText=E('p','Consultando visibilidad…'),visButton=B('Cargando…',toggleVisibility,'primary');visButton.disabled=true;visBox.append(visText,visButton);
   panel.body.append(visBox,controls,msg,list);
-  function paintVisibility(){visText.textContent=!visibilityKnown?'No se pudo consultar la visibilidad.':publicVisible?'Agenda visible para todo el público.':'Agenda oculta para visitantes y miembros.';visButton.textContent=!visibilityKnown?'Reintentar':publicVisible?'Ocultar agenda':'Mostrar agenda';visButton.disabled=visibilityBusy||role!=='admin'}
+  msg.setAttribute('role','status');
+  async function removeEvent(e){
+   if(saving||visibilityBusy||token!==adminSeq||role!=='admin'||!e.id)return;
+   if(!window.confirm('¿Eliminar definitivamente el acontecimiento «'+e.titulo+'»? Esta acción no se puede deshacer. Las fotografías de la biblioteca se conservarán.'))return;
+   saving=true;panel.close.disabled=true;const inputs=[...panel.body.querySelectorAll('button,input')],states=inputs.map(i=>i.disabled);inputs.forEach(i=>i.disabled=true);
+   msg.textContent='Eliminando acontecimiento…';
+   try{await requireAdmin();if(token!==adminSeq||!panel.dialog.open)return;const {data,error:err}=await db.from(TABLE).delete().eq('id',e.id).select('id').single();if(err||!data||data.id!==e.id)throw err||Error('No se confirmó la eliminación.');events=events.filter(x=>x.id!==e.id);drawCalendar();load();if(token===adminSeq)listAdmin('Acontecimiento eliminado. ')}
+   catch(err){if(token===adminSeq){msg.textContent='No se pudo eliminar: '+error(err);inputs.forEach((i,n)=>i.disabled=states[n]);}}
+   finally{if(token===adminSeq){saving=false;panel.close.disabled=false;paintVisibility()}else if(role==='admin'&&panel.dialog.open){saving=false;panel.close.disabled=false}}
+  }
+  function paintVisibility(){visText.textContent=!visibilityKnown?'No se pudo consultar la visibilidad.':publicVisible?'Agenda visible para todo el público.':'Agenda oculta para visitantes y miembros.';visButton.textContent=!visibilityKnown?'Reintentar':publicVisible?'Ocultar agenda':'Mostrar agenda';visButton.disabled=saving||visibilityBusy||role!=='admin'}
   async function toggleVisibility(){
-   if(visibilityBusy||token!==adminSeq)return;try{await requireAdmin()}catch(e){visText.textContent=error(e);return}if(role!=='admin'||token!==adminSeq)return;
+   if(saving||visibilityBusy||token!==adminSeq)return;try{await requireAdmin()}catch(e){visText.textContent=error(e);return}if(saving||visibilityBusy||role!=='admin'||token!==adminSeq)return;
    if(!visibilityKnown){await readVisibility();if(token===adminSeq)paintVisibility();return}
    visibilityBusy=true;visButton.disabled=true;const target=!publicVisible;++visibilitySeq;
    try{await requireAdmin();const {data,error:err}=await db.from(CONFIG).update({visible:target}).eq('id',true).select('visible').single();if(err||!data||data.visible!==target)throw err||Error('No se confirmó el cambio.');publicVisible=data.visible;visibilityKnown=true;applyVisibility();if(token===adminSeq)paintVisibility()}
    catch(e){await readVisibility();if(token===adminSeq){paintVisibility();visText.textContent+=' '+error(e)}}finally{visibilityBusy=false;if(token===adminSeq)visButton.disabled=role!=='admin'}
   }
   readVisibility().then(()=>{if(token===adminSeq)paintVisibility()});
-  try{await requireAdmin();const rows=await queryMonth(activeMonth,true);if(token!==adminSeq||!panel.dialog.open)return;msg.textContent=rows.length?rows.length+' acontecimientos, incluidos borradores.':'No hay acontecimientos en este mes.';for(const e of rows){const row=E('div',undefined,'ge-agenda-admin-row'),left=E('div');left.append(E('b',e.titulo),E('small',dateLabel(e)+' · '+(e.publicado?'Publicado':'Oculto / borrador')));row.append(left,B('Editar',()=>eventForm(e)));list.append(row)}}catch(e){if(token===adminSeq)msg.textContent=error(e)}
+  try{await requireAdmin();const rows=await queryMonth(activeMonth,true);if(token!==adminSeq||!panel.dialog.open)return;msg.textContent=notice+(rows.length?rows.length+' acontecimientos, incluidos borradores.':'No hay acontecimientos en este mes.');for(const e of rows){const row=E('div',undefined,'ge-agenda-admin-row'),left=E('div');left.append(E('b',e.titulo),E('small',dateLabel(e)+' · '+(e.publicado?'Publicado':'Oculto / borrador')));const buttons=E('div',undefined,'ge-agenda-admin-row-actions');buttons.append(B('Editar',()=>eventForm(e)),B('Eliminar',()=>removeEvent(e),'ge-agenda-delete'));row.append(left,buttons);list.append(row)}}catch(e){if(token===adminSeq)msg.textContent=error(e)}
  }
  async function eventForm(event){
   try{await requireAdmin()}catch(e){alert(error(e));return}
